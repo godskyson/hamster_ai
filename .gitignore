@@ -1,0 +1,5 @@
+# PC에서만 쓰는 파일은 올리지 않음
+*.bat
+__pycache__/
+.DS_Store
+Thumbs.db

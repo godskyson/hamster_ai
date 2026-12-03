@@ -1,0 +1,1242 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+<meta name="theme-color" content="#e0702a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>햄스터S 파이썬 (블루투스)</title>
+<style>
+  :root {
+    --bg: #f4f2ee; --panel: #fff; --line: #e2ded6; --ink: #1f1d1a; --muted: #7a746a;
+    --accent: #e0702a; --ok: #2f8f5b; --err: #d14b4b;
+    --term-bg: #17191c; --term-ink: #d8dde3; --term-muted: #7d8590; --term-line: #2a2e33;
+    --mono: "D2Coding", "Cascadia Mono", "Roboto Mono", Consolas, monospace;
+    --sans: "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif;
+    --code-size: 16px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; margin: 0; }
+  body { font-family: var(--sans); color: var(--ink); background: var(--bg); display: flex; flex-direction: column; overflow: hidden; }
+  button { font-family: inherit; }
+
+  /* 상단 바 */
+  header { display: flex; align-items: center; gap: 10px; padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; }
+  .logo { width: 32px; height: 32px; border-radius: 9px; background: var(--accent); display: grid; place-items: center; font-size: 17px; }
+  .spacer { flex: 1; }
+  .chip { display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 999px; font-size: 13px; border: 1px solid var(--line); background: #faf9f7; color: var(--muted); white-space: nowrap; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #b8b2a7; }
+  .chip.ok { color: var(--ok); border-color: #bfe0cc; background: #f0f8f3; } .chip.ok .dot { background: var(--ok); }
+  .chip.bad { color: var(--err); border-color: #f0c6c6; background: #fdf3f3; } .chip.bad .dot { background: var(--err); }
+  .chip.run { color: var(--accent); border-color: #f3cfb4; background: #fdf4ec; } .chip.run .dot { background: var(--accent); animation: pulse 1s infinite; }
+  .chip.sim { color: #5b4fc4; border-color: #d3cef5; background: #f4f2fd; } .chip.sim .dot { background: #5b4fc4; }
+  @keyframes pulse { 50% { opacity: .25; } }
+
+  .btn { font-size: 14px; border-radius: 10px; border: 1px solid var(--line); background: #fff; padding: 9px 14px; color: var(--ink); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; font-weight: 600; min-height: 40px; }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.blue { background: #1f6fd1; border-color: #1f6fd1; color: #fff; }
+  .btn.danger { color: var(--err); border-color: #efc4c4; }
+  .btn.ghost { background: transparent; }
+  select { font-family: var(--sans); font-size: 14px; border-radius: 10px; border: 1px solid var(--line); background: #fff; padding: 8px 10px; min-height: 40px; color: var(--ink); max-width: 230px; }
+
+  /* 본문 */
+  main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); gap: 12px; padding: 12px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+  .card-head { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  .card-title { font-weight: 700; font-size: 14px; margin: 0 4px; }
+  .right-col { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+
+  /* 편집기 */
+  .editor { position: relative; flex: 1; min-height: 0; display: flex; background: #fcfbf9; }
+  .gutter { padding: 12px 8px 12px 10px; text-align: right; color: #b4ada1; font: var(--code-size)/1.6 var(--mono); user-select: none; border-right: 1px solid var(--line); overflow: hidden; background: #f7f5f1; min-width: 42px; }
+  .code-wrap { position: relative; flex: 1; min-width: 0; }
+  .code-wrap pre, .code-wrap textarea { position: absolute; inset: 0; margin: 0; padding: 12px 14px; font: var(--code-size)/1.6 var(--mono); tab-size: 4; white-space: pre; overflow: auto; border: 0; outline: none; }
+  .code-wrap pre { pointer-events: none; color: var(--ink); }
+  .code-wrap textarea { resize: none; background: transparent; color: transparent; caret-color: var(--ink); -webkit-text-fill-color: transparent; }
+  .code-wrap textarea::selection { background: rgba(224,112,42,.25); }
+  .tok-kw { color: #a3359b; font-weight: 600; } .tok-str { color: #2f7d32; } .tok-num { color: #b5531c; }
+  .tok-com { color: #9b958a; font-style: italic; } .tok-fn { color: #1f5fbf; } .tok-h { color: #c25f12; font-weight: 600; }
+  .keys { display: flex; gap: 6px; padding: 7px 10px; border-top: 1px solid var(--line); overflow-x: auto; background: #faf9f7; }
+  .key { flex: none; font: 14px var(--mono); padding: 7px 12px; border-radius: 8px; border: 1px solid var(--line); background: #fff; color: var(--ink); cursor: pointer; min-height: 36px; }
+
+  /* 터미널 */
+  .term-card { background: var(--term-bg); border-color: var(--term-line); flex: 1; min-height: 170px; }
+  .sensor-card { flex: none; }
+  .term-card .card-head { border-color: var(--term-line); color: var(--term-ink); }
+  .term-card .btn { background: transparent; border-color: #353a41; color: var(--term-muted); min-height: 34px; padding: 6px 12px; }
+  .lights { display: flex; gap: 6px; } .lights i { width: 11px; height: 11px; border-radius: 50%; display: block; }
+  #terminal { flex: 1; min-height: 0; overflow: auto; padding: 12px 14px; font: 14px/1.6 var(--mono); color: var(--term-ink); white-space: pre-wrap; word-break: break-all; }
+  #terminal .l-err { color: #ff8b8b; } #terminal .l-sys { color: #f0a46b; } #terminal .l-con { color: #7ee0a1; } #terminal .hint { color: var(--term-muted); }
+  .term-foot { display: flex; gap: 14px; padding: 6px 14px; border-top: 1px solid var(--term-line); font: 12px var(--mono); color: var(--term-muted); }
+
+  /* 센서 / 시뮬레이터 */
+  .sensor-card .body { display: flex; gap: 12px; padding: 10px; align-items: stretch; }
+  .sensors { flex: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-content: start; }
+  .sensor { background: #faf9f7; border: 1px solid var(--line); border-radius: 10px; padding: 7px 10px; }
+  .sensor .k { font-size: 12px; color: var(--muted); }
+  .sensor .v { font: 600 17px var(--mono); margin-top: 2px; }
+  .bar { height: 5px; border-radius: 3px; background: #ece8e1; margin-top: 5px; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--accent); width: 0; transition: width .1s; }
+  #simCanvas { width: 210px; height: 150px; border-radius: 10px; border: 1px solid var(--line); background: #fff; flex: none; display: none; }
+  body.sim-on #simCanvas { display: block; }
+
+  /* 안내 띠 */
+  #notice { display: none; padding: 10px 16px; background: #fff7e6; border-bottom: 1px solid #f3dfb4; color: #7a5a12; font-size: 14px; line-height: 1.5; }
+  #notice.show { display: block; }
+  #notice b { color: #5a4108; }
+
+  @media (max-width: 900px), (orientation: portrait) {
+    main { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1.1fr) minmax(0, 1fr); }
+    #simCanvas { width: 170px; height: 125px; }
+    .sensors { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+    .sensor { padding: 5px 8px; } .sensor .v { font-size: 15px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand"><div class="logo">🐹</div>햄스터S 파이썬</div>
+  <span id="pyChip" class="chip"><span class="dot"></span><span id="pyText">파이썬 준비 중…</span></span>
+  <div class="spacer"></div>
+  <span id="robotChip" class="chip"><span class="dot"></span><span id="robotText">로봇 연결 안 됨</span></span>
+  <button class="btn blue" id="connectBtn">🔍 햄스터 찾기</button>
+  <button class="btn ghost" id="simBtn" title="로봇 없이 화면 속 가상 햄스터로 연습">🧪 시뮬레이터</button>
+</header>
+<div id="notice"></div>
+
+<main>
+  <section class="card">
+    <div class="card-head">
+      <span class="card-title">파이썬 코드</span>
+      <select id="examples"></select>
+      <div class="spacer"></div>
+      <button class="btn ghost" id="fontDown" title="글자 작게">A−</button>
+      <button class="btn ghost" id="fontUp" title="글자 크게">A+</button>
+      <button class="btn danger" id="stopBtn" disabled>■ 정지</button>
+      <button class="btn primary" id="runBtn" disabled>▶ 실행</button>
+    </div>
+    <div class="editor">
+      <div class="gutter" id="gutter">1</div>
+      <div class="code-wrap">
+        <pre id="highlight" aria-hidden="true"></pre>
+        <textarea id="code" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" wrap="off"></textarea>
+      </div>
+    </div>
+    <div class="keys" id="keys">
+      <button class="key" data-k="indent">⇥ 들여쓰기</button>
+      <button class="key" data-k="dedent">⇤ 내어쓰기</button>
+      <button class="key" data-k=":">:</button>
+      <button class="key" data-k="()">( )</button>
+      <button class="key" data-k="''">' '</button>
+      <button class="key" data-k="h.">h.</button>
+      <button class="key" data-k="wait()">wait()</button>
+      <button class="key" data-k="print()">print()</button>
+      <button class="key" data-k="#">#</button>
+      <button class="key" data-k="=">=</button>
+    </div>
+  </section>
+
+  <div class="right-col">
+    <section class="card term-card">
+      <div class="card-head">
+        <div class="lights"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i></div>
+        <span class="card-title">터미널 출력</span>
+        <div class="spacer"></div>
+        <button class="btn" id="clearBtn">지우기</button>
+      </div>
+      <div id="terminal"><span class="hint">① 🔍 햄스터 찾기로 로봇을 연결하고  ② ▶ 실행을 누르면 이곳에 출력이 나타납니다.</span></div>
+      <div class="term-foot"><span id="footState">상태: 대기</span><span id="footTime">경과: -</span></div>
+    </section>
+
+    <section class="card sensor-card">
+      <div class="card-head"><span class="card-title">실시간 센서</span><span class="chip" id="rateChip" style="padding:3px 9px;font-size:12px">-</span></div>
+      <div class="body">
+        <div class="sensors" id="sensors"></div>
+        <canvas id="simCanvas" width="420" height="300"></canvas>
+      </div>
+    </section>
+  </div>
+</main>
+
+<!-- 출처: 햄스터S 통신 규칙은 roboid (http://hamster.school, LGPL 2.1, Kwang-Hyun Park) 소스를 참고해 옮겼습니다.
+     파이썬 실행: Pyodide 0.29.0 (MPL 2.0, pyodide/LICENSE). 자세한 내용은 README.md 참고. -->
+<!-- ───────── 브라우저용 roboid 호환 모듈 (Pyodide에서 실행) ───────── -->
+<script type="text/plain" id="roboid-py">
+"""브라우저(웹 블루투스)용 roboid 호환 모듈 - 햄스터S 전용
+PC용 roboid와 같은 이름의 함수를 제공합니다: from roboid import *
+"""
+import time as _time
+from js import hamsterBridge as _B
+from pyodide.ffi import run_sync as _run_sync
+
+__all__ = ["HamsterS", "wait", "wait_until", "wait_until_ready", "dispose", "scan"]
+
+
+class ProgramStopped(KeyboardInterrupt):
+    pass
+
+
+_last_yield = [0.0]
+
+
+def wait(milliseconds):
+    """milliseconds(1/1000초) 동안 기다립니다."""
+    ms = float(milliseconds) if isinstance(milliseconds, (int, float)) else 0
+    if ms < 0:
+        ms = 0
+    _last_yield[0] = _B.now()
+    if _run_sync(_B.sleep(ms)):
+        raise ProgramStopped()
+
+
+def _yield():
+    # 센서를 계속 읽는 반복문에서도 블루투스 데이터가 들어오고, 정지 버튼이 먹히도록 잠깐씩 양보
+    if _B.stopRequested:
+        raise ProgramStopped()
+    if _B.now() - _last_yield[0] > 25:
+        wait(0)
+
+
+def wait_until(condition, args=None):
+    while not (condition(*args) if args else condition()):
+        wait(10)
+
+
+def wait_until_ready():
+    pass
+
+
+def scan():
+    print("브라우저에서는 위쪽 [햄스터 찾기] 버튼으로 로봇을 검색합니다.")
+
+
+def dispose():
+    if _B.robotUsed:
+        _B.resetRobot()
+        wait(120)
+        _B.robotUsed = False
+        print("HamsterS[0] Disposed")
+
+
+def _sleep(seconds):
+    wait(seconds * 1000)
+
+
+_time.sleep = _sleep  # time.sleep()도 정지 버튼이 먹히도록 교체
+
+
+def _r(x):
+    return int(x + 0.5) if x >= 0 else -int(-x + 0.5)
+
+
+def _num(x):
+    return isinstance(x, (int, float)) and not isinstance(x, bool)
+
+
+class HamsterS:
+    CM_TO_PULSE = 138.2666
+    DEG_TO_PULSE = 4.039
+
+    _COLORS = {
+        "off": (0, 0, 0), "red": (255, 0, 0), "orange": (255, 63, 0), "yellow": (255, 255, 0),
+        "green": (0, 255, 0), "sky_blue": (0, 255, 255), "skyblue": (0, 255, 255), "sky blue": (0, 255, 255),
+        "blue": (0, 0, 255), "violet": (63, 0, 255), "purple": (255, 0, 255), "white": (255, 255, 255),
+    }
+    _NOTES = {"c": 4, "c#": 5, "db": 5, "d": 6, "d#": 7, "eb": 7, "e": 8, "f": 9, "f#": 10, "gb": 10,
+              "g": 11, "g#": 12, "ab": 12, "a": 13, "a#": 14, "bb": 14, "b": 15}
+    _SOUNDS = {"off": 0, "beep": 1, "random beep": 5, "random_beep": 5, "noise": 7, "siren": 9, "engine": 0x0b,
+               "chop": 0x12, "robot": 0x20, "dibidibidip": 0x21, "good job": 0x23, "good_job": 0x23,
+               "happy": 0x30, "angry": 0x31, "sad": 0x32, "sleep": 0x33, "march": 0x34, "birthday": 0x35}
+    _LINE = {"line_left": 1, "line_right": 2, "line_both": 3, "cross_left": 4, "cross_right": 5,
+             "cross_forward": 6, "cross_uturn": 7}
+
+    def __init__(self, index=0):
+        if not _run_sync(_B.ensureReady()):
+            raise RuntimeError("햄스터S가 연결되어 있지 않습니다. 위쪽 [햄스터 찾기]를 눌러 먼저 연결하세요.")
+        self._index = index
+        self._bpm = 60
+        _B.robotUsed = True
+        print("HamsterS[{}] Connected: {}".format(index, _B.robotName()))
+
+    def dispose(self):
+        dispose()
+
+    def reset(self):
+        _B.resetRobot()
+        _yield()
+
+    # ── 바퀴 ──
+    def wheels(self, left_velocity, right_velocity=None):
+        if right_velocity is None:
+            right_velocity = left_velocity
+        _B.setPulse(0)
+        _B.setLineMode(0)
+        _B.setWheels(left_velocity, right_velocity)
+        _yield()
+
+    def left_wheel(self, velocity):
+        _B.setPulse(0); _B.setLineMode(0); _B.setLeftWheel(velocity); _yield()
+
+    def right_wheel(self, velocity):
+        _B.setPulse(0); _B.setLineMode(0); _B.setRightWheel(velocity); _yield()
+
+    def stop(self):
+        _B.setPulse(0); _B.setLineMode(0); _B.setWheels(0, 0); _yield()
+
+    def _motion(self, pulse, left, right):
+        _B.setLineMode(0)
+        if pulse > 0:
+            _B.setWheels(left, right)
+            _B.startPulse(pulse)
+            wait_until(lambda: _B.motionDone())
+            _B.setWheels(0, 0)
+        else:
+            _B.setWheels(0, 0)
+            _B.setPulse(0)
+
+    def move_forward(self, cm=5, velocity=30):
+        if cm < 0:
+            cm, velocity = -cm, -velocity
+        self._motion(_r(cm * self.CM_TO_PULSE), velocity, velocity)
+
+    def move_backward(self, cm=5, velocity=30):
+        if cm < 0:
+            cm, velocity = -cm, -velocity
+        self._motion(_r(cm * self.CM_TO_PULSE), -velocity, -velocity)
+
+    def turn_left(self, degree=90, velocity=30):
+        if degree < 0:
+            degree, velocity = -degree, -velocity
+        self._motion(_r(degree * self.DEG_TO_PULSE), -velocity, velocity)
+
+    def turn_right(self, degree=90, velocity=30):
+        if degree < 0:
+            degree, velocity = -degree, -velocity
+        self._motion(_r(degree * self.DEG_TO_PULSE), velocity, -velocity)
+
+    def _motion_sec(self, sec, left, right):
+        _B.setPulse(0); _B.setLineMode(0)
+        if sec < 0:
+            sec, left, right = -sec, -left, -right
+        if sec > 0:
+            _B.setWheels(left, right)
+            wait(sec * 1000)
+        _B.setWheels(0, 0)
+
+    def move_forward_sec(self, sec, velocity=30): self._motion_sec(sec, velocity, velocity)
+    def move_backward_sec(self, sec, velocity=30): self._motion_sec(sec, -velocity, -velocity)
+    def turn_left_sec(self, sec, velocity=30): self._motion_sec(sec, -velocity, velocity)
+    def turn_right_sec(self, sec, velocity=30): self._motion_sec(sec, velocity, -velocity)
+
+    # ── 라인트레이서 ──
+    def _line(self, mode, wait_done):
+        _B.setLineMode(mode)
+        if wait_done:
+            wait_until(lambda: _B.lineDone())
+        else:
+            _yield()
+
+    def line_left(self): self._line(1, False)
+    def line_right(self): self._line(2, False)
+    def line_both(self): self._line(3, False)
+    def cross_left(self): self._line(4, True)
+    def cross_right(self): self._line(5, True)
+    def cross_forward(self): self._line(6, True)
+    def cross_uturn(self): self._line(7, True)
+    def white_line_left(self): self._line(8, False)
+    def white_line_right(self): self._line(9, False)
+    def white_line_both(self): self._line(10, False)
+    def white_cross_left(self): self._line(11, True)
+    def white_cross_right(self): self._line(12, True)
+    def white_cross_forward(self): self._line(13, True)
+    def white_cross_uturn(self): self._line(14, True)
+
+    def line_speed(self, speed):
+        _B.setLineSpeed(speed)
+
+    line_tracer_speed = line_speed
+
+    def line_gain(self, gain):
+        _B.setLineGain(gain)
+
+    # ── LED ──
+    def _rgb(self, c):
+        if isinstance(c, str):
+            return self._COLORS.get(c.lower().strip())
+        return None
+
+    def leds(self, color1, color2=None, color3=None, color4=None, color5=None, color6=None):
+        if _num(color1) and _num(color2) and _num(color3):
+            left = (color1, color2, color3)
+            right = (color4, color5, color6) if _num(color4) and _num(color5) and _num(color6) else left
+        else:
+            left = self._rgb(color1)
+            right = self._rgb(color2) if color2 is not None else left
+            if left is None or right is None:
+                raise ValueError("알 수 없는 색 이름: {} (사용 가능: {})".format(
+                    color1 if left is None else color2, ", ".join(sorted(self._COLORS))))
+        _B.setLeds(left[0], left[1], left[2], right[0], right[1], right[2])
+        _yield()
+
+    rgbs = leds
+
+    def left_led(self, color1, color2=None, color3=None):
+        c = (color1, color2, color3) if _num(color1) else self._rgb(color1)
+        if c is None:
+            raise ValueError("알 수 없는 색 이름: {}".format(color1))
+        _B.setLeftLed(c[0], c[1], c[2]); _yield()
+
+    def right_led(self, color1, color2=None, color3=None):
+        c = (color1, color2, color3) if _num(color1) else self._rgb(color1)
+        if c is None:
+            raise ValueError("알 수 없는 색 이름: {}".format(color1))
+        _B.setRightLed(c[0], c[1], c[2]); _yield()
+
+    left_rgb = left_led
+    right_rgb = right_led
+
+    # ── 소리 ──
+    def buzzer(self, hz):
+        _B.setNote(0); _B.stopSound(); _B.setBuzzer(hz); _yield()
+
+    def tempo(self, bpm):
+        if _num(bpm) and bpm > 0:
+            self._bpm = bpm
+
+    def note(self, pitch, beats=None):
+        _B.setBuzzer(0)
+        _B.stopSound()
+        if isinstance(pitch, str) and len(pitch) > 0:
+            tmp = pitch.lower()
+            if tmp == "off":
+                pitch = 0
+            else:
+                octave = 4
+                try:
+                    octave = int(tmp[-1]); tmp = tmp[:-1]
+                except ValueError:
+                    pass
+                if tmp not in self._NOTES:
+                    raise ValueError("알 수 없는 음: {}".format(pitch))
+                pitch = self._NOTES[tmp] + (octave - 1) * 12
+        if not _num(pitch):
+            return
+        pitch = int(pitch)
+        if _num(beats):
+            if beats > 0 and self._bpm > 0:
+                timeout = beats * 60 * 1000.0 / self._bpm
+                if pitch <= 0:
+                    _B.setNote(0); wait(timeout)
+                else:
+                    tail = 100 if timeout > 100 else 0
+                    _B.setNote(pitch); wait(timeout - tail)
+                    _B.setNote(0)
+                    if tail:
+                        wait(tail)
+            else:
+                _B.setNote(0)
+        elif pitch >= 0:
+            _B.setNote(pitch)
+        _yield()
+
+    def _sound_code(self, sound):
+        if isinstance(sound, str):
+            key = sound.lower().strip()
+            if key not in self._SOUNDS:
+                raise ValueError("알 수 없는 소리: {} (사용 가능: {})".format(sound, ", ".join(sorted(self._SOUNDS))))
+            return self._SOUNDS[key]
+        return int(sound) if _num(sound) else 0
+
+    def sound(self, sound, repeat=1):
+        _B.setBuzzer(0); _B.setNote(0)
+        code = self._sound_code(sound)
+        if code > 0 and repeat != 0:
+            _B.playSound(code, int(repeat))
+        else:
+            _B.stopSound()
+        _yield()
+
+    def sound_until_done(self, sound, repeat=1):
+        self.sound(sound, repeat)
+        if self._sound_code(sound) > 0 and repeat != 0:
+            wait_until(lambda: _B.soundDone())
+
+    def beep(self):
+        self.sound_until_done("beep")
+
+    # ── 센서 ──
+    def _s(self, name):
+        _yield()
+        return _B.sensor(name)
+
+    def left_proximity(self): return self._s("leftProximity")
+    def right_proximity(self): return self._s("rightProximity")
+    def left_floor(self): return self._s("leftFloor")
+    def right_floor(self): return self._s("rightFloor")
+    def light(self): return self._s("light")
+    def temperature(self): return self._s("temperature")
+    def acceleration_x(self): return self._s("accX")
+    def acceleration_y(self): return self._s("accY")
+    def acceleration_z(self): return self._s("accZ")
+    def signal_strength(self): return self._s("signal")
+    def battery_state(self): return self._s("battery")
+    def pulse_count(self): return self._s("pulseCount")
+    def tilt(self): return self._s("tilt")
+    def input_a(self): return self._s("inputA")
+    def input_b(self): return self._s("inputB")
+
+    def tap(self):
+        _yield(); return bool(_B.takeEvent("tap"))
+
+    def free_fall(self):
+        _yield(); return bool(_B.takeEvent("freeFall"))
+</script>
+
+<script>
+/* =====================================================================
+   1. 햄스터S 통신 규칙 (roboid의 hamster_s_roboid.py를 바이트 단위로 옮긴 것)
+   ===================================================================== */
+const SERVICE_UUID = "00009001-9c80-11e3-a5e2-0800200c9a66";
+const CHAR_UUID    = "0000900a-9c80-11e3-a5e2-0800200c9a66";
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.round(Number(v) || 0)));
+const int8  = (b) => (b > 127 ? b - 256 : b);
+const int16 = (hi, lo) => { const v = (hi << 8) | lo; return v > 0x7fff ? v - 0x10000 : v; };
+
+class HamsterCore {
+  constructor() { this.resetAll(); this.sensors = {}; this.packets = 0; this.ready = false; }
+
+  resetAll() {
+    Object.assign(this, {
+      leftWheel: 0, rightWheel: 0, ledL: [0, 0, 0], ledR: [0, 0, 0],
+      pulse: 0, pulseWritten: false, wheelId: 0, wheelPulsePrev: -1,
+      wheelEvent: 0, wheelCount: 0, wheelState: -1, wheelDone: false,
+      lineMode: 0, lineModeWritten: false, lineId: 0, lineEvent: 0, lineCount: 0, lineState: -1, lineDoneFlag: false,
+      lineSpeed: 5, lineGain: 4, configProximity: 2, configBandWidth: 0, configGravity: 0,
+      ioModeA: 0, ioModeB: 0, outputA: 0, outputB: 0,
+      sound: 0, soundWritten: false, soundFlag: 0, soundEvent: 0, soundCount: 0, soundState: -1,
+      soundDoneFlag: true, soundRepeat: 1, currentSound: 0,
+      note: 0, buzzer: 0, events: { tap: 0, freeFall: 0 }, lastIds: { tap: -1, freeFall: -1 },
+    });
+  }
+
+  /* PC → 로봇: 20바이트 명령 패킷 */
+  encode() {
+    const b = new Uint8Array(20);
+    b[0] = 0x10;
+    b[1] = clamp(this.leftWheel, -100, 100) & 0xff;
+    b[2] = clamp(this.rightWheel, -100, 100) & 0xff;
+    b[3] = this.ledL[0]; b[4] = this.ledL[1]; b[5] = this.ledL[2];
+    b[6] = this.ledR[0]; b[7] = this.ledR[1]; b[8] = this.ledR[2];
+    if (this.pulseWritten) {
+      if (this.pulse !== 0 || this.wheelPulsePrev !== 0) this.wheelId = (this.wheelId % 255) + 1;
+      this.wheelCount = 0;
+      this.wheelEvent = this.pulse > 0 ? 1 : 0;
+      if (this.pulse > 0) this.wheelDone = false;
+      this.wheelPulsePrev = this.pulse;
+      this.pulseWritten = false;
+    }
+    b[9] = this.wheelId;
+    b[10] = (this.pulse >> 8) & 0xff; b[11] = this.pulse & 0xff;
+    let t = this.lineMode & 0x0f;
+    if (t > 7) t += 1;
+    if (this.lineModeWritten) {
+      this.lineCount = 0;
+      if (t > 0) { this.lineId = (this.lineId % 15) + 1; this.lineEvent = 1; this.lineDoneFlag = false; }
+      else this.lineEvent = 0;
+      this.lineModeWritten = false;
+    }
+    b[12] = t | ((this.lineId & 0x0f) << 4);
+    b[13] = ((this.lineSpeed & 0x0f) << 4) | (this.lineGain & 0x0f);
+    b[14] = ((this.configProximity & 7) << 5) | ((this.configBandWidth & 7) << 2) | (this.configGravity & 3);
+    b[15] = ((this.ioModeA & 0x0f) << 4) | (this.ioModeB & 0x0f);
+    b[16] = this.outputA & 0xff; b[17] = this.outputB & 0xff;
+    const s = this.sound;
+    if (this.soundWritten) {
+      this.soundCount = 0;
+      if (s > 0) { this.soundFlag ^= 0x80; this.soundEvent = 1; this.soundDoneFlag = false; }
+      else this.soundEvent = 0;
+      this.soundWritten = false;
+    }
+    if (s > 0) { b[18] = 0x00; b[19] = s | this.soundFlag; }
+    else if (this.note > 0) { b[18] = 0x01; b[19] = this.note & 0xff; }
+    else { const v = Math.round(Math.min(6500, Math.max(0, this.buzzer)) * 10) + 512; b[18] = (v >> 8) & 0xff; b[19] = v & 0xff; }
+    return b;
+  }
+
+  /* 로봇 → PC: 20바이트 센서 패킷 */
+  decode(b) {
+    if (b.length < 20 || (b[0] >> 4) !== 1) return false;
+    const s = this.sensors;
+    s.pulseCount = (b[1] << 8) | b[2];
+    s.leftProximity = b[3]; s.rightProximity = b[4];
+    if ((b[19] & 1) === 0) s.light = (b[5] << 8) | b[6];
+    else s.temperature = Math.round(int8(b[5]) / 2 + 23);
+    s.leftFloor = b[7]; s.rightFloor = b[8];
+    s.accX = int16(b[9], b[10]); s.accY = int16(b[11], b[12]); s.accZ = int16(b[13], b[14]);
+    const ax = s.accX, ay = s.accY, az = s.accZ;
+    s.tilt = (az < 8192 && ax > 8192 && ay > -4096 && ay < 4096) ? 1 : (az < 8192 && ax < -8192 && ay > -4096 && ay < 4096) ? -1
+           : (az < 8192 && ay > 8192 && ax > -4096 && ax < 4096) ? 2 : (az < 8192 && ay < -8192 && ax > -4096 && ax < 4096) ? -2
+           : (az > 12288 && ax > -8192 && ax < 8192 && ay > -8192 && ay < 8192) ? 3 : (az < -12288 && ax > -4096 && ax < 4096 && ay > -4096 && ay < 4096) ? -3 : 0;
+    s.inputA = b[15]; s.inputB = b[16];
+    const f = b[17];
+    for (const [name, id] of [["freeFall", (f >> 6) & 3], ["tap", (f >> 4) & 3]]) {
+      if (this.lastIds[name] !== -1 && id !== this.lastIds[name]) this.events[name]++;
+      this.lastIds[name] = id;
+    }
+    // 바퀴 이동 완료 판정
+    let st = (f >> 2) & 3;
+    if (this.wheelEvent === 1) {
+      if (st === 2) { if (this.pulse > 0 && this.pulse < 25 && ++this.wheelCount > 8) this.wheelEvent = 2; }
+      else if (st === 3) this.wheelEvent = 2;
+    }
+    if (this.wheelEvent === 2 && (st !== this.wheelState || this.wheelCount > 8)) {
+      this.wheelState = st;
+      if (st === 2) { this.wheelEvent = 0; this.wheelCount = 0; this.wheelDone = true; }
+    }
+    // 소리 재생 완료 판정
+    st = (f >> 1) & 1;
+    if (this.soundEvent === 1) {
+      if (st === 0) { if (++this.soundCount > 5) this.soundEvent = 2; }
+      else this.soundEvent = 2;
+    }
+    if (this.soundEvent === 2 && (st !== this.soundState || this.soundCount > 5)) {
+      this.soundState = st;
+      if (st === 0) {
+        this.soundEvent = 0; this.soundCount = 0;
+        if (this.currentSound > 0 && (this.soundRepeat < 0 || this.soundRepeat > 1)) {
+          if (this.soundRepeat > 1) this.soundRepeat--;
+          this.sound = this.currentSound; this.soundWritten = true;
+        } else { this.currentSound = 0; this.soundRepeat = 1; this.soundDoneFlag = true; }
+      }
+    }
+    s.signal = b[18] - 0x100;
+    // 라인트레이서 완료 판정
+    st = (b[19] >> 6) & 3;
+    if (st & 2) {
+      if (this.lineEvent === 1) {
+        if (st === 2) { if (++this.lineCount > 5) this.lineEvent = 2; }
+        else this.lineEvent = 2;
+      }
+      if (this.lineEvent === 2 && (st !== this.lineState || this.lineCount > 5)) {
+        this.lineState = st;
+        if (st === 2) { this.lineEvent = 0; this.lineCount = 0; this.lineDoneFlag = true; }
+      }
+    }
+    let bat = (b[19] >> 1) & 3;
+    s.battery = bat === 0 ? 2 : bat >= 2 ? 0 : bat;  // 2: 정상, 1: 부족, 0: 매우 부족
+    this.packets++;
+    this.ready = true;
+    return true;
+  }
+
+  // 명령 설정 (파이썬 모듈이 호출)
+  setWheels(l, r) { this.leftWheel = clamp(l, -100, 100); this.rightWheel = clamp(r, -100, 100); }
+  setPulse(p) { this.pulse = clamp(p, 0, 65535); this.pulseWritten = true; }
+  setLineMode(m) { this.lineMode = clamp(m, 0, 14); this.lineModeWritten = true; }
+  setLeds(a, b, c, d, e, f) { this.ledL = [a, b, c].map(v => clamp(v, 0, 255)); this.ledR = [d, e, f].map(v => clamp(v, 0, 255)); }
+  playSound(code, repeat) { this.currentSound = code; this.soundRepeat = repeat < 0 ? -1 : repeat; this.sound = code; this.soundWritten = true; this.soundDoneFlag = false; }
+  stopSound() { this.currentSound = 0; this.soundRepeat = 1; if (this.sound !== 0) { this.sound = 0; this.soundWritten = true; } this.soundDoneFlag = true; }
+  resetOutputs() {
+    this.setWheels(0, 0); this.setPulse(0); this.setLineMode(0); this.setLeds(0, 0, 0, 0, 0, 0);
+    this.stopSound(); this.note = 0; this.buzzer = 0;
+  }
+}
+
+/* =====================================================================
+   2. 연결 방식: 실제 블루투스(BLE) / 시뮬레이터
+   ===================================================================== */
+class BleLink {
+  constructor(core, onState) { this.core = core; this.onState = onState; this.device = null; this.char = null; this.writing = false; this.lastSend = 0; }
+  get connected() { return !!(this.device && this.device.gatt.connected && this.char); }
+  get name() { return this.device ? (this.device.name || "Hamster-S") : ""; }
+
+  async choose() {
+    this.device = await navigator.bluetooth.requestDevice({
+      filters: [{ namePrefix: "HAMSTER" }, { namePrefix: "Hamster" }, { namePrefix: "hamster" }, { services: [SERVICE_UUID] }],
+      optionalServices: [SERVICE_UUID],
+    });
+    this.device.addEventListener("gattserverdisconnected", () => { this.char = null; this.onState("disconnected"); });
+    await this.open();
+  }
+
+  async open() {
+    this.onState("connecting");
+    const server = await this.device.gatt.connect();
+    const service = await server.getPrimaryService(SERVICE_UUID);
+    this.char = await service.getCharacteristic(CHAR_UUID);
+    this.char.addEventListener("characteristicvaluechanged", (e) => this.onData(new Uint8Array(e.target.value.buffer)));
+    await this.char.startNotifications();
+    this.onState("connected");
+  }
+
+  onData(bytes) {
+    if (!this.core.decode(bytes)) return;
+    // roboid처럼 센서 패킷을 받을 때마다 명령 패킷을 하나 보냄 (전송 중이면 건너뜀)
+    if (this.writing || !this.char) return;
+    this.writing = true;
+    const pkt = this.core.encode();
+    this.char.writeValueWithoutResponse(pkt).catch(() => {}).finally(() => { this.writing = false; });
+  }
+
+  disconnect() { if (this.device && this.device.gatt.connected) this.device.gatt.disconnect(); }
+}
+
+class SimLink {
+  /* 화면 속 가상 햄스터: 명령 패킷을 해석해 움직이고, 센서 패킷을 만들어 돌려줌 */
+  constructor(core, canvas) {
+    this.core = core; this.cv = canvas; this.ctx = canvas.getContext("2d");
+    this.W = 100; this.H = 70;                     // 가상 책상 크기 (cm)
+    this.x = 50; this.y = 35; this.dir = -90;      // 위치(cm), 방향(도, -90 = 위쪽)
+    this.cmd = new Uint8Array(20); this.cmd[0] = 0x10; this.cmd[18] = 0x02;
+    this.wheelId = 0; this.pulseTarget = 0; this.pulseDone = 0; this.moving = false; this.pulseCount = 0;
+    this.lineId = 0; this.lineUntil = 0; this.lineActive = false;
+    this.soundKey = -1; this.soundUntil = 0; this.tapId = 0; this.tick = 0;
+    this.audio = null; this.osc = null; this.toneHz = 0;
+    this.connected = true; this.name = "가상 햄스터 (시뮬레이터)";
+    this.timer = setInterval(() => this.step(0.02), 20);
+  }
+  disconnect() { clearInterval(this.timer); this.connected = false; this.tone(0); }
+
+  receive(cmd) {
+    const c = this.cmd = cmd;
+    if (c[9] !== this.wheelId) {           // 새 이동 명령
+      this.wheelId = c[9];
+      this.pulseTarget = (c[10] << 8) | c[11]; this.pulseDone = 0; this.moving = this.pulseTarget > 0;
+    }
+    const lid = c[12] >> 4, mode = c[12] & 0x0f;
+    if (lid !== this.lineId) {
+      this.lineId = lid; this.lineActive = mode > 0;
+      const crossing = (mode >= 4 && mode <= 7) || (mode >= 12 && mode <= 15);
+      this.lineUntil = crossing ? performance.now() + 1500 : 0;
+    }
+    // 소리
+    if (c[18] === 0x00 && c[19] !== 0) {
+      if (c[19] !== this.soundKey) { this.soundKey = c[19]; const code = c[19] & 0x7f; this.soundUntil = performance.now() + (code === 1 ? 200 : 1200); this.playEffect(code); }
+    } else { this.soundKey = -1; }
+    if (c[18] === 0x01 && c[19] > 0) this.tone(27.5 * Math.pow(2, (c[19] - 1) / 12));
+    else if (c[18] >= 0x02) { const hz = (((c[18] << 8) | c[19]) - 512) / 10; this.tone(hz > 0 ? hz : 0); }
+    else if (c[18] === 0x00 && performance.now() > this.soundUntil) this.tone(0);
+  }
+
+  playEffect(code) {
+    if (code === 1) { this.tone(1000); setTimeout(() => this.tone(0), 180); return; }
+    const seq = [523, 659, 784, 1047]; let i = 0;
+    const iv = setInterval(() => { if (i >= seq.length) { clearInterval(iv); this.tone(0); return; } this.tone(seq[i++]); }, 220);
+  }
+
+  tone(hz) {
+    try {
+      if (!this.audio) { this.audio = new (window.AudioContext || window.webkitAudioContext)(); }
+      if (hz <= 0) { if (this.osc) { this.osc.stop(); this.osc = null; this.toneHz = 0; } return; }
+      if (this.osc && Math.abs(this.toneHz - hz) < 0.5) return;
+      if (this.osc) this.osc.stop();
+      const o = this.audio.createOscillator(), g = this.audio.createGain();
+      o.type = "square"; o.frequency.value = hz; g.gain.value = 0.04;
+      o.connect(g).connect(this.audio.destination); o.start(); this.osc = o; this.toneHz = hz;
+    } catch { /* 소리 장치 없음 */ }
+  }
+
+  distanceAhead() {  // 정면 벽까지 거리(cm)
+    const r = this.dir * Math.PI / 180, dx = Math.cos(r), dy = Math.sin(r);
+    let d = Infinity;
+    if (dx > 1e-6) d = Math.min(d, (this.W - this.x) / dx); if (dx < -1e-6) d = Math.min(d, -this.x / dx);
+    if (dy > 1e-6) d = Math.min(d, (this.H - this.y) / dy); if (dy < -1e-6) d = Math.min(d, -this.y / dy);
+    return d - 4;  // 로봇 앞면 기준
+  }
+
+  step(dt) {
+    const c = this.cmd, l = int8(c[1]), r = int8(c[2]);
+    const pps = 0.25 * 138.27;                       // 속도 1당 초당 펄스
+    const pl = l * pps, pr = r * pps;
+    {
+      const lin = (pl + pr) / 2 / 138.27;              // cm/s
+      const ang = (pr - pl) / 2 / 4.039;               // 도/s (오른쪽 바퀴가 빠르면 왼쪽으로)
+      this.dir -= ang * dt;
+      const rad = this.dir * Math.PI / 180;
+      this.x = Math.max(4, Math.min(this.W - 4, this.x + Math.cos(rad) * lin * dt));
+      this.y = Math.max(4, Math.min(this.H - 4, this.y + Math.sin(rad) * lin * dt));
+      const p = Math.max(Math.abs(pl), Math.abs(pr)) * dt;
+      this.pulseCount = (this.pulseCount + Math.round(p)) & 0xffff;
+      if (this.moving) { this.pulseDone += p; if (this.pulseDone >= this.pulseTarget) this.moving = false; }
+    }
+    if (++this.tick % 2 === 0) { this.sendSensors(); }
+    if (this.tick % 3 === 0) this.draw();
+  }
+
+  sendSensors() {
+    const b = new Uint8Array(20), now = performance.now();
+    b[0] = 0x10; b[1] = (this.pulseCount >> 8) & 0xff; b[2] = this.pulseCount & 0xff;
+    const d = this.distanceAhead(), noise = () => Math.round(Math.random() * 3);
+    const prox = d < 15 ? Math.min(255, Math.round(20 + (15 - d) * 9)) : 18;
+    b[3] = prox + noise(); b[4] = prox + noise();
+    const tempTurn = (this.tick / 2) % 10 === 0;
+    if (tempTurn) { b[5] = ((22 - 23) * 2) & 0xff; b[6] = 0; } else { const lt = 60 + noise(); b[5] = lt >> 8; b[6] = lt & 0xff; }
+    b[7] = 95 + noise(); b[8] = 92 + noise();
+    b[13] = 16384 >> 8; b[14] = 0;
+    const pulseState = this.wheelId === 0 ? 0 : (this.moving ? 3 : 2);
+    const soundState = now < this.soundUntil ? 1 : 0;
+    b[17] = ((this.tapId & 3) << 4) | (pulseState << 2) | (soundState << 1);
+    b[18] = (256 - 45) & 0xff;
+    const lineState = this.lineActive ? (this.lineUntil && now >= this.lineUntil ? 2 : 3) : 0;
+    if (this.lineUntil && now >= this.lineUntil) this.lineActive = false;
+    b[19] = (lineState << 6) | (0 << 1) | (tempTurn ? 1 : 0);
+    if (this.core.decode(b)) this.receive(this.core.encode());
+  }
+
+  draw() {
+    const ctx = this.ctx, cw = this.cv.width, ch = this.cv.height, k = cw / this.W;
+    ctx.clearRect(0, 0, cw, ch);
+    ctx.fillStyle = "#fbfaf7"; ctx.fillRect(0, 0, cw, ch);
+    ctx.strokeStyle = "#ece8e1"; ctx.lineWidth = 1;
+    for (let gx = 10; gx < this.W; gx += 10) { ctx.beginPath(); ctx.moveTo(gx * k, 0); ctx.lineTo(gx * k, ch); ctx.stroke(); }
+    for (let gy = 10; gy < this.H; gy += 10) { ctx.beginPath(); ctx.moveTo(0, gy * k); ctx.lineTo(cw, gy * k); ctx.stroke(); }
+    ctx.save(); ctx.translate(this.x * k, this.y * k); ctx.rotate(this.dir * Math.PI / 180);
+    const s = 4 * k;
+    ctx.fillStyle = "#e0702a"; ctx.beginPath(); ctx.roundRect(-s, -s * 0.85, s * 2, s * 1.7, s * 0.5); ctx.fill();
+    ctx.fillStyle = "#2b2b2b"; ctx.fillRect(-s * 0.6, -s * 1.05, s * 1.2, s * 0.3); ctx.fillRect(-s * 0.6, s * 0.75, s * 1.2, s * 0.3);
+    const c = this.cmd, led = (rgb) => `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`;
+    const L = [c[3], c[4], c[5]], R = [c[6], c[7], c[8]];
+    for (const [rgb, yy] of [[L, -s * 0.45], [R, s * 0.45]]) {
+      ctx.fillStyle = (rgb[0] + rgb[1] + rgb[2]) ? led(rgb) : "#fff"; ctx.beginPath(); ctx.arc(s * 0.55, yy, s * 0.28, 0, 7); ctx.fill();
+      ctx.strokeStyle = "#7a4a20"; ctx.lineWidth = 1; ctx.stroke();
+    }
+    ctx.restore();
+  }
+}
+
+/* =====================================================================
+   3. 파이썬 ↔ 로봇 연결 다리 (hamsterBridge)
+   ===================================================================== */
+const core = new HamsterCore();
+let link = null;
+let simLink = null;
+const pendingSleeps = new Set();
+
+const hamsterBridge = {
+  stopRequested: false,
+  robotUsed: false,
+  now: () => performance.now(),
+  sleep(ms) {
+    return new Promise((resolve) => {
+      if (hamsterBridge.stopRequested) return resolve(true);
+      const entry = { resolve };
+      entry.timer = setTimeout(() => { pendingSleeps.delete(entry); resolve(hamsterBridge.stopRequested); }, ms);
+      pendingSleeps.add(entry);
+    });
+  },
+  wakeAll() { for (const e of pendingSleeps) { clearTimeout(e.timer); e.resolve(true); } pendingSleeps.clear(); },
+  async ensureReady() {
+    if (!link || !link.connected) return false;
+    const t0 = performance.now();
+    while (!core.ready && performance.now() - t0 < 3000) await new Promise(r => setTimeout(r, 30));
+    return core.ready;
+  },
+  robotName: () => (link ? link.name : ""),
+  resetRobot: () => core.resetOutputs(),
+  setWheels: (l, r) => core.setWheels(l, r),
+  setLeftWheel: (v) => core.setWheels(v, core.rightWheel),
+  setRightWheel: (v) => core.setWheels(core.leftWheel, v),
+  setPulse: (p) => core.setPulse(p),
+  startPulse: (p) => { core.wheelDone = false; core.setPulse(p); },
+  motionDone: () => core.wheelDone,
+  setLineMode: (m) => { if (m !== 0 || core.lineMode !== 0) core.setLineMode(m); },
+  lineDone: () => core.lineDoneFlag,
+  setLineSpeed: (v) => { core.lineSpeed = clamp(v, 1, 8); },
+  setLineGain: (v) => { core.lineGain = clamp(v, 1, 8); },
+  setLeds: (a, b, c, d, e, f) => core.setLeds(a, b, c, d, e, f),
+  setLeftLed: (r, g, b) => { core.ledL = [r, g, b].map(v => clamp(v, 0, 255)); },
+  setRightLed: (r, g, b) => { core.ledR = [r, g, b].map(v => clamp(v, 0, 255)); },
+  playSound: (code, repeat) => core.playSound(code, repeat),
+  stopSound: () => core.stopSound(),
+  soundDone: () => core.soundDoneFlag,
+  setNote: (n) => { core.note = clamp(n, 0, 88); },
+  setBuzzer: (hz) => { core.buzzer = Math.max(0, Math.min(6500, Number(hz) || 0)); },
+  sensor: (name) => { const v = core.sensors[name]; return v === undefined ? 0 : v; },
+  takeEvent: (name) => { const n = core.events[name]; core.events[name] = 0; return n > 0; },
+};
+window.hamsterBridge = hamsterBridge;
+
+/* =====================================================================
+   4. 화면
+   ===================================================================== */
+const $ = (id) => document.getElementById(id);
+const codeEl = $("code"), hl = $("highlight"), gutter = $("gutter"), term = $("terminal");
+
+function notice(html) { const n = $("notice"); n.innerHTML = html; n.classList.toggle("show", !!html); }
+
+/* 로봇 연결 상태 */
+function setRobotState(state) {
+  const chip = $("robotChip"), text = $("robotText"), btn = $("connectBtn");
+  document.body.classList.toggle("sim-on", link === simLink && !!simLink);
+  if (state === "connecting") { chip.className = "chip run"; text.textContent = "연결 중…"; btn.disabled = true; }
+  else if (state === "connected") {
+    chip.className = link === simLink ? "chip sim" : "chip ok";
+    text.textContent = link === simLink ? "시뮬레이터 사용 중" : `연결됨 · ${link.name}`;
+    btn.disabled = false; btn.textContent = link === simLink ? "🔍 햄스터 찾기" : "연결 끊기";
+    $("simBtn").textContent = link === simLink ? "🧪 시뮬레이터 끄기" : "🧪 시뮬레이터";
+  } else {
+    chip.className = state === "disconnected" ? "chip bad" : "chip"; text.textContent = state === "disconnected" ? "연결 끊김" : "로봇 연결 안 됨";
+    btn.disabled = false; btn.textContent = "🔍 햄스터 찾기"; $("simBtn").textContent = "🧪 시뮬레이터";
+    core.ready = false;
+    if (state === "disconnected" && running) { hamsterBridge.stopRequested = true; hamsterBridge.wakeAll(); }
+  }
+}
+
+async function connectReal() {
+  if (link && link !== simLink && link.connected) { link.disconnect(); return; }
+  if (!navigator.bluetooth) { showBtHelp(); return; }
+  if (simLink) { simLink.disconnect(); simLink = null; }
+  core.resetAll(); core.ready = false; core.sensors = {};
+  const ble = new BleLink(core, setRobotState);
+  link = ble;
+  try { await ble.choose(); }
+  catch (e) {
+    link = null; setRobotState("idle");
+    if (e.name !== "NotFoundError") termLine(`블루투스 연결 실패: ${e.message}`, "err");
+  }
+}
+
+function toggleSim() {
+  if (simLink) { simLink.disconnect(); simLink = null; link = null; setRobotState("idle"); return; }
+  if (link && link.connected) link.disconnect();
+  core.resetAll(); core.sensors = {}; core.ready = false;
+  simLink = new SimLink(core, $("simCanvas")); link = simLink;
+  setRobotState("connected");
+}
+
+function showBtHelp() {
+  const secure = window.isSecureContext;
+  notice(`이 브라우저에서는 <b>웹 블루투스</b>를 쓸 수 없습니다. ` +
+    (secure ? `안드로이드 태블릿의 <b>Chrome</b> 브라우저로 열어 주세요 (삼성 인터넷, iPad Safari는 지원하지 않음).`
+            : `이 주소는 <b>https</b>가 아니어서 블루투스가 막혀 있습니다. https 주소로 열거나, Chrome 설정(chrome://flags)에서 이 주소를 보안 출처로 등록해야 합니다.`) +
+    ` 로봇 없이 연습하려면 <b>🧪 시뮬레이터</b>를 누르세요.`);
+}
+
+$("connectBtn").onclick = connectReal;
+$("simBtn").onclick = toggleSim;
+
+/* 실시간 센서 표시 */
+const SENSOR_VIEW = [
+  ["leftProximity", "근접 왼쪽", 255], ["rightProximity", "근접 오른쪽", 255],
+  ["leftFloor", "바닥 왼쪽", 100], ["rightFloor", "바닥 오른쪽", 100],
+  ["light", "밝기", 300], ["temperature", "온도 ℃", 0],
+  ["battery", "배터리", 0], ["signal", "신호 세기", 0],
+];
+$("sensors").innerHTML = SENSOR_VIEW.map(([k, label, max]) =>
+  `<div class="sensor"><div class="k">${label}</div><div class="v" id="sv-${k}">-</div>${max ? `<div class="bar"><i id="sb-${k}"></i></div>` : ""}</div>`).join("");
+let lastPackets = 0, lastRateT = performance.now();
+setInterval(() => {
+  for (const [k, , max] of SENSOR_VIEW) {
+    let v = core.sensors[k];
+    const el = $("sv-" + k);
+    if (v === undefined || !link || !link.connected) { el.textContent = "-"; continue; }
+    if (k === "battery") v = ["매우 부족", "부족", "정상"][v] || v;
+    if (k === "signal") v = v + " dBm";
+    el.textContent = v;
+    if (max) $("sb-" + k).style.width = Math.min(100, (core.sensors[k] / max) * 100) + "%";
+  }
+  const now = performance.now();
+  if (now - lastRateT > 1000) {
+    const rate = Math.round((core.packets - lastPackets) * 1000 / (now - lastRateT));
+    $("rateChip").textContent = link && link.connected ? `${rate} 패킷/초` : "-";
+    lastPackets = core.packets; lastRateT = now;
+  }
+}, 100);
+
+/* ── 코드 편집기 ── */
+const KW = new Set("False None True and as assert break class continue def del elif else except finally for from global if import in is lambda nonlocal not or pass raise return try while with yield print range len".split(" "));
+const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+function highlight(src) {
+  const re = /(#[^\n]*)|("""[\s\S]*?"""|'''[\s\S]*?'''|f?"(?:\\.|[^"\\\n])*"|f?'(?:\\.|[^'\\\n])*')|\b(\d+(?:\.\d+)?)\b|\b([A-Za-z_]\w*)(?=\s*\()|\b([A-Za-z_]\w*)\b/g;
+  let out = "", last = 0, m;
+  while ((m = re.exec(src))) {
+    out += esc(src.slice(last, m.index));
+    const t = esc(m[0]);
+    if (m[1]) out += `<span class="tok-com">${t}</span>`;
+    else if (m[2]) out += `<span class="tok-str">${t}</span>`;
+    else if (m[3]) out += `<span class="tok-num">${t}</span>`;
+    else if (m[4]) out += KW.has(m[4]) ? `<span class="tok-kw">${t}</span>` : m[4] === "HamsterS" ? `<span class="tok-h">${t}</span>` : `<span class="tok-fn">${t}</span>`;
+    else out += KW.has(m[5]) ? `<span class="tok-kw">${t}</span>` : m[5] === "h" ? `<span class="tok-h">${t}</span>` : t;
+    last = re.lastIndex;
+  }
+  return out + esc(src.slice(last)) + "\n";
+}
+function refreshEditor() {
+  hl.innerHTML = highlight(codeEl.value);
+  gutter.innerHTML = Array.from({ length: codeEl.value.split("\n").length }, (_, i) => i + 1).join("<br>");
+  syncScroll();
+  localStorage.setItem("hamster-ble-code", codeEl.value);
+}
+function syncScroll() { hl.scrollTop = codeEl.scrollTop; hl.scrollLeft = codeEl.scrollLeft; gutter.scrollTop = codeEl.scrollTop; }
+codeEl.addEventListener("input", refreshEditor);
+codeEl.addEventListener("scroll", syncScroll);
+
+function lineStart(pos) { return codeEl.value.lastIndexOf("\n", pos - 1) + 1; }
+function insertText(txt, caretBack = 0) {
+  codeEl.focus();
+  const s = codeEl.selectionStart, e = codeEl.selectionEnd;
+  codeEl.setRangeText(txt, s, e, "end");
+  if (caretBack) codeEl.selectionStart = codeEl.selectionEnd = codeEl.selectionEnd - caretBack;
+  refreshEditor();
+}
+function indentLines(dir) {
+  codeEl.focus();
+  const v = codeEl.value, s = codeEl.selectionStart, e = codeEl.selectionEnd;
+  const a = lineStart(s), bEnd = v.indexOf("\n", e); const b = bEnd < 0 ? v.length : bEnd;
+  const lines = v.slice(a, b).split("\n");
+  const out = lines.map(l => dir > 0 ? "    " + l : l.replace(/^ {1,4}/, "")).join("\n");
+  codeEl.setRangeText(out, a, b, "select");
+  if (s === e) { const delta = out.split("\n")[0].length - lines[0].length; codeEl.selectionStart = codeEl.selectionEnd = Math.max(a, s + delta); }
+  refreshEditor();
+}
+codeEl.addEventListener("keydown", (e) => {
+  if (e.key === "Tab") { e.preventDefault(); e.shiftKey ? indentLines(-1) : insertText("    "); }
+  else if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); runCode(); }
+  else if (e.key === "Enter" && !e.isComposing) {
+    const s = codeEl.selectionStart, line = codeEl.value.slice(lineStart(s), s);
+    let indent = line.match(/^\s*/)[0];
+    if (/:\s*$/.test(line)) indent += "    ";
+    e.preventDefault(); insertText("\n" + indent);
+  }
+});
+$("keys").addEventListener("pointerdown", (e) => e.preventDefault());  // 누를 때 키보드가 닫히지 않게
+$("keys").addEventListener("click", (e) => {
+  const k = e.target.closest(".key")?.dataset.k; if (!k) return;
+  if (k === "indent") indentLines(1);
+  else if (k === "dedent") indentLines(-1);
+  else if (k === "()" || k === "''") insertText(k, 1);
+  else if (k === "wait()" || k === "print()") insertText(k, 1);
+  else insertText(k);
+});
+
+let codeSize = Number(localStorage.getItem("hamster-ble-size") || 16);
+function applySize() { document.documentElement.style.setProperty("--code-size", codeSize + "px"); localStorage.setItem("hamster-ble-size", codeSize); }
+$("fontUp").onclick = () => { codeSize = Math.min(28, codeSize + 1); applySize(); };
+$("fontDown").onclick = () => { codeSize = Math.max(11, codeSize - 1); applySize(); };
+applySize();
+
+/* ── 예제 ── */
+const EXAMPLES = [
+  ["01 기본 동작", `from roboid import *
+
+h = HamsterS()          # 연결된 햄스터S 사용
+
+h.leds('green')         # LED 초록
+h.beep()                # 삐 소리
+print('왼쪽 근접센서:', h.left_proximity(), ' 오른쪽 근접센서:', h.right_proximity())
+
+h.move_forward(5)       # 앞으로 5cm
+h.move_backward(5)      # 뒤로 5cm
+h.turn_left(90)         # 왼쪽 90도
+h.turn_right(90)        # 오른쪽 90도
+
+h.leds('off')
+print('테스트 완료')
+dispose()
+`],
+  ["02 멜로디 + 센서 + 장애물 피하기", `import time
+from roboid import *
+
+h = HamsterS()
+
+# 1) 멜로디 + LED 색 바꾸기 (도레미파솔)
+h.tempo(120)
+for pitch, color in [('C4', 'red'), ('D4', 'yellow'), ('E4', 'green'),
+                     ('F4', 'sky blue'), ('G4', 'blue')]:
+    h.leds(color)
+    h.note(pitch, 0.5)
+h.leds('off')
+
+# 2) 센서 값 3번 출력
+for i in range(3):
+    print(f'근접 L/R={h.left_proximity()}/{h.right_proximity()}  '
+          f'바닥 L/R={h.left_floor()}/{h.right_floor()}  '
+          f'밝기={h.light()}  온도={h.temperature()}')
+    wait(500)
+
+# 3) 10초 동안 장애물 피하기 (앞에 손을 대 보세요)
+print('장애물 피하기 10초 시작')
+end = time.time() + 10
+while time.time() < end:
+    if h.left_proximity() > 50 or h.right_proximity() > 50:
+        h.leds('red')
+        h.wheels(-30, 30)       # 제자리 왼쪽 회전
+    else:
+        h.leds('green')
+        h.wheels(30, 30)        # 천천히 직진
+    wait(20)
+
+h.stop()
+h.leds('off')
+h.beep()
+print('테스트2 완료')
+dispose()
+`],
+  ["03 센서 값 계속 보기", `from roboid import *
+
+h = HamsterS()
+
+# 0.5초마다 근접센서 값을 출력합니다. (정지 버튼으로 끝내기)
+while True:
+    left = h.left_proximity()
+    right = h.right_proximity()
+    print('근접센서 왼쪽', left, ' 오른쪽', right)
+    if left > 50 or right > 50:
+        h.leds('red')
+    else:
+        h.leds('blue')
+    wait(500)
+`],
+  ["04 효과음 모음", `from roboid import *
+
+h = HamsterS()
+
+for name in ['beep', 'happy', 'sad', 'angry', 'good job', 'robot']:
+    print('재생:', name)
+    h.sound_until_done(name)
+    wait(300)
+
+dispose()
+`],
+];
+function loadExamples() {
+  const sel = $("examples");
+  sel.innerHTML = `<option value="">예제 불러오기…</option>` + EXAMPLES.map((x, i) => `<option value="${i}">${esc(x[0])}</option>`).join("");
+  const saved = localStorage.getItem("hamster-ble-code");
+  codeEl.value = saved || EXAMPLES[0][1];
+  if (!saved) sel.value = "0";
+  refreshEditor();
+}
+$("examples").onchange = (e) => {
+  const ex = EXAMPLES[e.target.value]; if (!ex) return;
+  if (codeEl.value.trim() && codeEl.value !== ex[1] && !confirm(`"${ex[0]}" 예제로 바꿀까요?\n지금 편집 중인 코드는 사라집니다.`)) { e.target.value = ""; return; }
+  codeEl.value = ex[1]; refreshEditor();
+};
+loadExamples();
+
+/* ── 터미널 ── */
+function termLine(text, kind) {
+  term.querySelector(".hint")?.remove();
+  const atBottom = term.scrollHeight - term.scrollTop - term.clientHeight < 40;
+  const div = document.createElement("div");
+  div.textContent = text === "" ? " " : text;
+  if (kind === "err") div.className = "l-err";
+  else if (kind === "sys") div.className = "l-sys";
+  else if (/Connected:/.test(text)) div.className = "l-con";
+  term.appendChild(div);
+  while (term.childElementCount > 2000) term.firstElementChild.remove();
+  if (atBottom) term.scrollTop = term.scrollHeight;
+}
+$("clearBtn").onclick = () => { term.innerHTML = ""; };
+
+/* =====================================================================
+   5. 파이썬 (Pyodide) 실행
+   ===================================================================== */
+const PYODIDE_URL = new URL("pyodide/", location.href).href;  // 앱에 함께 들어 있는 파이썬 엔진 (Pyodide 0.29.0)
+let pyodide = null, running = false, runStart = 0, clockTimer = null;
+
+function setRun(state, detail) {
+  running = state === "run";
+  $("runBtn").disabled = running || !pyodide;
+  $("stopBtn").disabled = !running;
+  const chip = $("pyChip"), text = $("pyText");
+  if (running) { chip.className = "chip run"; text.textContent = "실행 중"; $("footState").textContent = "상태: 실행 중"; }
+  else if (pyodide) { chip.className = "chip ok"; text.textContent = "파이썬 준비됨"; $("footState").textContent = "상태: " + (detail || "대기"); }
+}
+
+async function initPython() {
+  try {
+    const s = document.createElement("script"); s.src = PYODIDE_URL + "pyodide.js";
+    await new Promise((ok, fail) => { s.onload = ok; s.onerror = () => fail(new Error("파이썬 엔진 파일을 불러오지 못했습니다 (처음 한 번은 인터넷 연결 필요)")); document.head.appendChild(s); });
+    pyodide = await loadPyodide({ indexURL: PYODIDE_URL });
+    pyodide.setStdout({ batched: (t) => termLine(t, "out") });
+    pyodide.setStderr({ batched: (t) => termLine(t, "err") });
+    pyodide.FS.writeFile("/home/pyodide/roboid.py", $("roboid-py").textContent);
+    await pyodide.runPythonAsync("import roboid");
+    if (typeof WebAssembly.Suspending !== "function") {
+      notice("이 브라우저는 <b>wait()</b> 같은 기다리기 기능을 지원하지 않습니다. <b>Chrome을 최신 버전으로 업데이트</b>해 주세요.");
+    }
+    setRun("idle");
+  } catch (e) {
+    $("pyChip").className = "chip bad"; $("pyText").textContent = "파이썬 로드 실패";
+    termLine(String(e.message || e), "err");
+  }
+}
+
+function cleanTraceback(msg) {
+  // Pyodide 내부 줄은 빼고 사용자 코드 부분만 보여 줌
+  const lines = msg.split("\n"), out = [];
+  let keep = false;
+  for (const l of lines) {
+    if (/^Traceback/.test(l)) { out.push(l); continue; }
+    if (/File "<exec>"|File "<코드>"/.test(l)) keep = true;
+    else if (/^\s+File "/.test(l)) keep = false;
+    if (keep || !/^\s/.test(l)) out.push(l.replace('File "<exec>"', "코드"));
+  }
+  return out.join("\n").trim();
+}
+
+async function runCode() {
+  if (running || !pyodide) return;
+  term.innerHTML = "";
+  hamsterBridge.stopRequested = false;
+  setRun("run");
+  runStart = performance.now();
+  termLine(`▶ 실행 시작  (${new Date().toTimeString().slice(0, 8)})`, "sys");
+  clockTimer = setInterval(() => { $("footTime").textContent = `경과: ${((performance.now() - runStart) / 1000).toFixed(1)}초`; }, 100);
+  let result = "정상 종료";
+  const ns = pyodide.globals.get("dict")();
+  try {
+    await pyodide.runPythonAsync(codeEl.value, { globals: ns });
+    const sec = ((performance.now() - runStart) / 1000).toFixed(1);
+    termLine(`■ 프로그램 종료 (정상, ${sec}초)`, "sys");
+  } catch (e) {
+    const msg = String(e.message || e);
+    const sec = ((performance.now() - runStart) / 1000).toFixed(1);
+    if (/ProgramStopped|KeyboardInterrupt/.test(msg)) {
+      if (link && !link.connected) { termLine("로봇 연결이 끊어져서 프로그램을 멈췄습니다.", "err"); result = "연결 끊김"; }
+      else { result = "사용자가 정지함"; }
+      termLine(`■ 프로그램 정지됨 (${sec}초)`, "sys");
+    } else {
+      termLine(cleanTraceback(msg), "err");
+      termLine(`■ 오류로 종료 (${sec}초)`, "sys");
+      result = "오류 종료";
+    }
+  } finally {
+    ns.destroy();
+    clearInterval(clockTimer);
+    $("footTime").textContent = `경과: ${((performance.now() - runStart) / 1000).toFixed(1)}초`;
+    core.resetOutputs();            // 끝나면 바퀴·LED·소리 끄기
+    hamsterBridge.robotUsed = false;
+    setRun("idle", result);
+  }
+}
+
+function stopCode() {
+  if (!running) return;
+  hamsterBridge.stopRequested = true;
+  hamsterBridge.wakeAll();
+  core.setWheels(0, 0);
+  setTimeout(() => {
+    if (running) termLine("※ 프로그램이 응답하지 않습니다. 반복문 안에 wait(10) 같은 기다리기를 넣어 주세요. (새로고침하면 강제로 멈춥니다)", "err");
+  }, 2500);
+}
+
+$("runBtn").onclick = runCode;
+$("stopBtn").onclick = stopCode;
+
+if (!navigator.bluetooth || !window.isSecureContext) showBtHelp();
+initPython();
+
+// 오프라인 실행 준비 (홈 화면에 설치한 뒤 인터넷 없이도 실행)
+if ("serviceWorker" in navigator && window.isSecureContext) {
+  navigator.serviceWorker.register("sw.js").catch((e) => console.warn("서비스 워커 등록 실패", e));
+}
+</script>
+</body>
+</html>
