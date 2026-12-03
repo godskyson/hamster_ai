@@ -1,6 +1,6 @@
 // 오프라인 실행용 서비스 워커: 처음 접속할 때 앱 파일과 파이썬 엔진을 태블릿에 저장해 둡니다.
 // 앱을 고친 뒤에는 VERSION 숫자를 올려야 태블릿에 새 버전이 반영됩니다.
-const VERSION = "hamster-v1";
+const VERSION = "hamster-v2";
 const FILES = [
   "./",
   "./index.html",
