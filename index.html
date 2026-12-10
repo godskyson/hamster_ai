@@ -25,6 +25,7 @@
   /* 상단 바 */
   header { display: flex; align-items: center; gap: 10px; padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--line); flex-wrap: wrap; }
   .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; }
+  .ver { font-size: 11px; font-weight: 700; color: var(--accent); border: 1px solid var(--accent); border-radius: 999px; padding: 1px 7px; letter-spacing: .02em; }
   .logo { width: 32px; height: 32px; border-radius: 9px; background: var(--accent); display: grid; place-items: center; font-size: 17px; }
   .spacer { flex: 1; }
   .chip { display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 999px; font-size: 13px; border: 1px solid var(--line); background: #faf9f7; color: var(--muted); white-space: nowrap; }
@@ -110,7 +111,7 @@
 <body>
 
 <header>
-  <div class="brand"><div class="logo">🐹</div>햄스터S 파이썬</div>
+  <div class="brand"><div class="logo">🐹</div>햄스터S 파이썬<span class="ver" title="앱 버전">BETA v1.0.1</span></div>
   <span id="pyChip" class="chip"><span class="dot"></span><span id="pyText">파이썬 준비 중…</span></span>
   <div class="spacer"></div>
   <span id="robotChip" class="chip"><span class="dot"></span><span id="robotText">로봇 연결 안 됨</span></span>
